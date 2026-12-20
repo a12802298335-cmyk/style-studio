@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E1B2E"/>
+      <stop offset="100%" stop-color="#352B4A"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6D365"/>
+      <stop offset="100%" stop-color="#DDA15E"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="28" fill="url(#bg)"/>
+  <!-- Mirror / Silhouette Frame -->
+  <rect x="34" y="24" width="60" height="80" rx="30" fill="none" stroke="url(#gold)" stroke-width="4.5"/>
+  <!-- Stylized Glasses + Sparkle -->
+  <circle cx="53" cy="54" r="9.5" fill="none" stroke="#FFF8EB" stroke-width="3.6"/>
+  <circle cx="75" cy="54" r="9.5" fill="none" stroke="#FFF8EB" stroke-width="3.6"/>
+  <path d="M62.5 54 H65.5" stroke="#FFF8EB" stroke-width="3.4" stroke-linecap="round"/>
+  <!-- Stylized Hanger / Collar -->
+  <path d="M47 84 C52 74, 76 74, 81 84" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
+  <!-- Sparkle -->
+  <path d="M96 24 L98.5 31.5 L106 34 L98.5 36.5 L96 44 L93.5 36.5 L86 34 L93.5 31.5 Z" fill="#F6D365"/>
+</svg>

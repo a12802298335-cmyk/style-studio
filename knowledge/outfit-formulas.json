@@ -1,0 +1,51 @@
+{
+  "version": "1.0.0",
+  "description": "场合 × 风格穿搭公式库（融合 Fashionpedia 细粒度属性词表与比例分割法则）",
+  "formulas": [
+    {
+      "id": "clean_fit_daily",
+      "name": "松弛 Clean Fit 日常显高公式",
+      "occasion": "日常 / 周末 / 咖啡社交",
+      "bestForSkeletal": ["straight", "natural"],
+      "formula": "短款正肩重磅上衣（衣长卡胯上） + 高腰直筒垂感长裤（3:7 分割） + 德训鞋/低帮板鞋",
+      "colorRule": "全身 ≤ 3 色，主色占 70%（中性基础色）+ 辅色 25% + 配饰点缀 5%",
+      "keyDetails": ["肩线平整不堆褶", "裤脚微盖鞋面形成垂直延伸线", "内搭露出 2cm 白边增加层次"]
+    },
+    {
+      "id": "intellectual_commute",
+      "name": "现代知识分子通勤公式",
+      "occasion": "职场通勤 / 商务会谈 / 创意行业",
+      "bestForSkeletal": ["straight", "natural", "wave"],
+      "formula": "挺括微宽松西装/针织开衫 + V领/解扣衬衫 + 垂坠烟管裤/西装阔腿裤 + 乐福鞋 + 眉线/钛金细框镜",
+      "colorRule": "同色系深浅叠穿（如燕麦+深咖，或雾霾蓝+藏青），低对比显贵气",
+      "keyDetails": ["挽起袖口露手腕显利落", "金属腕表与眼镜框材质同色呼应"]
+    },
+    {
+      "id": "soft_x_ratio",
+      "name": "轻盈高腰 X 比例柔美公式",
+      "occasion": "约会 / 轻职场 / 聚会",
+      "bestForSkeletal": ["wave"],
+      "formula": "浅色轻盈修身/微飘带短上衣 + 高腰 A 字半裙或九分锥形裤 + 浅口鞋/微跟鞋",
+      "colorRule": "上浅下深或低对比柔和粉彩，把视线锚定在锁骨与面部",
+      "keyDetails": ["明确收腰点在肚脐上方", "颈部配细锁骨链填补上胸留白"]
+    },
+    {
+      "id": "vertical_slimming",
+      "name": "双门襟纵向显瘦公式（苹果/微胖友好）",
+      "occasion": "日常 / 通勤 / 差旅",
+      "bestForSkeletal": ["straight", "natural"],
+      "formula": "深色垂坠修身内搭（上衣与裤子同色连贯） + 中长款挺括 H 型外套敞开穿 + 露出脚踝",
+      "colorRule": "内搭上下同色（深藏蓝/炭黑/深咖）拉出笔直中央显瘦柱，外套选对比柔和的中性色",
+      "keyDetails": ["V 领内搭拉长颈线", "外套面料需有骨感不贴肉"]
+    },
+    {
+      "id": "layered_volume",
+      "name": "三明治叠穿增厚公式（偏瘦/单薄友好）",
+      "occasion": "秋冬通勤 / 城市漫步",
+      "bestForSkeletal": ["natural", "wave"],
+      "formula": "重磅纯棉打底 + 粗针针织/牛津衬衫中层 + 挺括短夹克/巴恩外套 + 直筒丹宁/工装裤",
+      "colorRule": "浅中深三层明度阶梯，增加上半身体积感与立体度",
+      "keyDetails": ["优先粗纺/灯芯绒/牛仔等肌理面料", "避免紧身裤放大腿部纤细感"]
+    }
+  ]
+}

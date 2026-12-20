@@ -1,0 +1,250 @@
+{
+  "version": "1.0.0",
+  "description": "12 季型个人色彩体系数据库（含冷暖调、明度、彩度、推荐 HEX 色卡、避雷色卡、镜框与金属配饰建议）",
+  "seasons": [
+    {
+      "id": "light_spring",
+      "name": "浅春型（Light Spring）",
+      "group": "春（暖调·高明度）",
+      "undertone": "暖调偏中性",
+      "value": "高明度（浅亮）",
+      "chroma": "中高明净",
+      "bestColors": [
+        { "name": "奶油杏", "hex": "#F3E1C8" },
+        { "name": "浅蜜桃粉", "hex": "#F7B7A3" },
+        { "name": "嫩芽绿", "hex": "#A8D59D" },
+        { "name": "暖浅天蓝", "hex": "#8ECAE6" },
+        { "name": "香槟米驼", "hex": "#D8B998" }
+      ],
+      "avoidColors": [
+        { "name": "死黑", "hex": "#111111" },
+        { "name": "暗酒红", "hex": "#4A1525" },
+        { "name": "冷炭灰", "hex": "#4A4E54" }
+      ],
+      "metalsAndFrames": ["浅香槟金", "浅琥珀透明板材", "暖米色细框"]
+    },
+    {
+      "id": "warm_spring",
+      "name": "暖春型（Warm / True Spring）",
+      "group": "春（纯暖·明快）",
+      "undertone": "明显暖黄调",
+      "value": "中高明度",
+      "chroma": "高饱和明朗",
+      "bestColors": [
+        { "name": "暖驼焦糖", "hex": "#C68B59" },
+        { "name": "珊瑚橘", "hex": "#EE6C4D" },
+        { "name": "向日葵黄", "hex": "#F4C430" },
+        { "name": "草木暖绿", "hex": "#6BA368" },
+        { "name": "象牙暖白", "hex": "#FAF3E0" }
+      ],
+      "avoidColors": [
+        { "name": "冷荧光粉", "hex": "#E6399B" },
+        { "name": "冰冷银灰", "hex": "#AEB8C2" },
+        { "name": "纯正冷黑", "hex": "#0D0D0D" }
+      ],
+      "metalsAndFrames": ["亮金色/香槟金", "暖琥珀玳瑁", "焦糖透色板材"]
+    },
+    {
+      "id": "bright_spring",
+      "name": "净春型（Bright / Clear Spring）",
+      "group": "春（暖偏中性·高净度）",
+      "undertone": "暖偏中性",
+      "value": "中高明度",
+      "chroma": "极高净度（高对比）",
+      "bestColors": [
+        { "name": "番茄正红", "hex": "#E03C31" },
+        { "name": "孔雀松石蓝", "hex": "#00A8B5" },
+        { "name": "明翠绿", "hex": "#2EC4B6" },
+        { "name": "象牙纯白", "hex": "#FFFDF7" },
+        { "name": "深海军蓝", "hex": "#1B2A4A" }
+      ],
+      "avoidColors": [
+        { "name": "脏莫兰迪灰", "hex": "#9B968F" },
+        { "name": "浑浊土褐", "hex": "#7D6B5D" }
+      ],
+      "metalsAndFrames": ["亮金/浅金细框", "黑金双色眉线框", "高透水晶亮框"]
+    },
+    {
+      "id": "light_summer",
+      "name": "浅夏型（Light Summer）",
+      "group": "夏（冷调·高明度）",
+      "undertone": "冷粉偏中性",
+      "value": "高明度（清浅）",
+      "chroma": "中低柔和",
+      "bestColors": [
+        { "name": "雾霾浅蓝", "hex": "#A9C4D9" },
+        { "name": "薰衣草浅紫", "hex": "#C5B4E3" },
+        { "name": "樱花粉灰", "hex": "#E8C5CF" },
+        { "name": "浅薄荷绿", "hex": "#B5DDD1" },
+        { "name": "柔雾浅灰", "hex": "#D5D9DF" }
+      ],
+      "avoidColors": [
+        { "name": "焦糖橘棕", "hex": "#A65124" },
+        { "name": "浓重纯黑", "hex": "#121212" },
+        { "name": "姜黄色", "hex": "#C99700" }
+      ],
+      "metalsAndFrames": ["拉丝冷银", "浅冷灰透明板材", "极细白金/钛银框"]
+    },
+    {
+      "id": "cool_summer",
+      "name": "冷夏型（Cool / True Summer）",
+      "group": "夏（纯冷·雅致）",
+      "undertone": "明显冷粉/蓝调",
+      "value": "中明度",
+      "chroma": "中等柔冷",
+      "bestColors": [
+        { "name": "丹宁冷蓝", "hex": "#5B7C99" },
+        { "name": "干枯玫瑰粉", "hex": "#C88EA7" },
+        { "name": "冷松石绿", "hex": "#4B8B8C" },
+        { "name": "青灰藏蓝", "hex": "#33475B" },
+        { "name": "冷调柔白", "hex": "#F2F4F8" }
+      ],
+      "avoidColors": [
+        { "name": "暖橘色", "hex": "#E86F2D" },
+        { "name": "黄棕大地色", "hex": "#8F6232" }
+      ],
+      "metalsAndFrames": ["冷银/枪灰钛金", "冷灰蓝透色板材", "冷玳瑁"]
+    },
+    {
+      "id": "soft_summer",
+      "name": "柔夏型（Soft Summer）",
+      "group": "夏（冷偏中性·低饱和）",
+      "undertone": "冷偏中性",
+      "value": "中明度",
+      "chroma": "低饱和莫兰迪",
+      "bestColors": [
+        { "name": "莫兰迪灰蓝", "hex": "#7D8FA1" },
+        { "name": "烟灰豆沙", "hex": "#B7949B" },
+        { "name": "鼠尾草绿", "hex": "#8FA69B" },
+        { "name": "高级冷灰褐", "hex": "#8B8481" },
+        { "name": "燕麦浅灰", "hex": "#DCDAD5" }
+      ],
+      "avoidColors": [
+        { "name": "高饱和荧光色", "hex": "#FF2E63" },
+        { "name": "极高对比纯黑白", "hex": "#000000" }
+      ],
+      "metalsAndFrames": ["哑光枪灰/磨砂银", "冷灰透色板材", "哑光玫瑰金"]
+    },
+    {
+      "id": "soft_autumn",
+      "name": "柔秋型（Soft Autumn）",
+      "group": "秋（暖偏中性·低饱和）",
+      "undertone": "暖偏中性",
+      "value": "中明度",
+      "chroma": "低饱和柔暖",
+      "bestColors": [
+        { "name": "燕麦奶茶", "hex": "#D4C2AE" },
+        { "name": "橄榄灰绿", "hex": "#7E8C69" },
+        { "name": "陶土浅棕", "hex": "#B97D60" },
+        { "name": "暖灰蓝", "hex": "#6E858C" },
+        { "name": "卡其沙色", "hex": "#B8A286" }
+      ],
+      "avoidColors": [
+        { "name": "冰冷荧光紫", "hex": "#9B5DE5" },
+        { "name": "锐利冷白", "hex": "#FFFFFF" }
+      ],
+      "metalsAndFrames": ["哑光香槟金/古铜", "浅琥珀雾面框", "暖灰透色板材"]
+    },
+    {
+      "id": "warm_autumn",
+      "name": "暖秋型（Warm / True Autumn）",
+      "group": "秋（纯暖·浓郁大地）",
+      "undertone": "明显暖金调",
+      "value": "中低明度",
+      "chroma": "中高浓郁",
+      "bestColors": [
+        { "name": "焦糖南瓜棕", "hex": "#B55D35" },
+        { "name": "芥末姜黄", "hex": "#C9962B" },
+        { "name": "苔藓橄榄绿", "hex": "#5C6F43" },
+        { "name": "美拉德深咖", "hex": "#5E3C2C" },
+        { "name": "暖米白", "hex": "#EFE5D1" }
+      ],
+      "avoidColors": [
+        { "name": "冷芭比粉", "hex": "#F48FB1" },
+        { "name": "冰蓝色", "hex": "#B3E5FC" },
+        { "name": "纯冷黑", "hex": "#0B0B0B" }
+      ],
+      "metalsAndFrames": ["复古古铜金", "经典琥珀玳瑁框", "深咖板材"]
+    },
+    {
+      "id": "deep_autumn",
+      "name": "深秋型（Deep / Dark Autumn）",
+      "group": "秋（暖调·低明度深邃）",
+      "undertone": "暖偏中性",
+      "value": "低明度（深浓）",
+      "chroma": "中浓郁",
+      "bestColors": [
+        { "name": "黑巧克力棕", "hex": "#3E2723" },
+        { "name": "复古松柏绿", "hex": "#234F3C" },
+        { "name": "铁锈暗红", "hex": "#8B2F2F" },
+        { "name": "深孔雀青", "hex": "#1B5E63" },
+        { "name": "暖炭黑", "hex": "#2B2623" }
+      ],
+      "avoidColors": [
+        { "name": "浅粉马卡龙", "hex": "#FADADD" },
+        { "name": "浅冰灰", "hex": "#D8DEE9" }
+      ],
+      "metalsAndFrames": ["深古铜/黑金眉线框", "深玳瑁板材", "暖黑细框"]
+    },
+    {
+      "id": "deep_winter",
+      "name": "深冬型（Deep / Dark Winter）",
+      "group": "冬（冷偏中性·低明度高对比）",
+      "undertone": "冷偏中性",
+      "value": "低明度（深邃）",
+      "chroma": "高对比浓净",
+      "bestColors": [
+        { "name": "曜石纯黑", "hex": "#141416" },
+        { "name": "冷调纯白", "hex": "#F8FAFC" },
+        { "name": "勃艮第酒红", "hex": "#6D1B30" },
+        { "name": "午夜藏蓝", "hex": "#162447" },
+        { "name": "冷祖母绿", "hex": "#0F5C4D" }
+      ],
+      "avoidColors": [
+        { "name": "发黄土驼色", "hex": "#C29B61" },
+        { "name": "暖橘黄", "hex": "#E08E45" }
+      ],
+      "metalsAndFrames": ["哑光纯黑/黑银眉线框", "枪灰钛金", "冷银细框"]
+    },
+    {
+      "id": "cool_winter",
+      "name": "冷冬型（Cool / True Winter）",
+      "group": "冬（纯冷·清冽高对比）",
+      "undertone": "明显冷调",
+      "value": "中高对比",
+      "chroma": "高净冷冽",
+      "bestColors": [
+        { "name": "克莱因宝蓝", "hex": "#1E40AF" },
+        { "name": "冷冽炭黑", "hex": "#1B1E23" },
+        { "name": "冰川白", "hex": "#F4F7FB" },
+        { "name": "树莓冷红", "hex": "#B81D52" },
+        { "name": "高级冷铅灰", "hex": "#4B5563" }
+      ],
+      "avoidColors": [
+        { "name": "焦糖橘棕", "hex": "#B86B35" },
+        { "name": "姜黄暖绿", "hex": "#9E9B38" }
+      ],
+      "metalsAndFrames": ["抛光冷银/白金", "哑光黑矩形框", "冷透灰板材"]
+    },
+    {
+      "id": "bright_winter",
+      "name": "净冬型（Bright / Clear Winter）",
+      "group": "冬（冷偏中性·极高对比）",
+      "undertone": "冷偏中性",
+      "value": "极高黑白对比",
+      "chroma": "极高净度",
+      "bestColors": [
+        { "name": "极致纯黑", "hex": "#0F1012" },
+        { "name": "高亮纯白", "hex": "#FFFFFF" },
+        { "name": "电光钴蓝", "hex": "#2563EB" },
+        { "name": "冷正红", "hex": "#DC2626" },
+        { "name": "冰晶紫罗兰", "hex": "#7C3AED" }
+      ],
+      "avoidColors": [
+        { "name": "灰蒙蒙大地棕", "hex": "#8D7B68" },
+        { "name": "低饱和泥土绿", "hex": "#7A846B" }
+      ],
+      "metalsAndFrames": ["高光泽银/黑框", "极简无框钛丝", "黑白撞色眉线框"]
+    }
+  ]
+}
