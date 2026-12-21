@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const CATALOG_ASSETS_DIR = path.resolve(__dirname, '..', 'assets', 'catalog');
 
 const MIME_BY_EXT = {
   '.png': 'image/png',
@@ -426,6 +430,9 @@ export class StyleStudioStore {
   _isRegisteredOrManagedPath(targetPath) {
     const resolved = path.resolve(targetPath);
     if (resolved.startsWith(this.dataDir + path.sep) || resolved === this.dataDir) {
+      return true;
+    }
+    if (resolved.startsWith(CATALOG_ASSETS_DIR + path.sep)) {
       return true;
     }
     for (const p of this.state.profiles) {

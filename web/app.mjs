@@ -768,6 +768,7 @@ function renderHairstyleTab(profile) {
                       const checked = state.selectedHairstyles.has(label);
                       return `
                         <div class="rec-item ${checked ? 'selected' : ''}" data-toggle-hair="${esc(label)}">
+                          ${h.imagePath ? `<img class="catalog-thumb" data-src-path="${esc(h.imagePath)}" alt="${esc(h.name)}" />` : ''}
                           <div class="rec-item-head">
                             <span>${esc(h.name)}</span>
                             <span>${checked ? '✓ 已选' : '+ 选择'}</span>
@@ -885,6 +886,7 @@ function renderGlassesTab(profile) {
                       const checked = state.selectedGlasses.has(label);
                       return `
                         <div class="rec-item ${checked ? 'selected' : ''}" data-toggle-glasses="${esc(label)}">
+                          ${g.imagePath ? `<img class="catalog-thumb" data-src-path="${esc(g.imagePath)}" alt="${esc(g.name)}" />` : ''}
                           <div class="rec-item-head">
                             <span>${esc(g.name)}</span>
                             <span>${checked ? '✓ 已选' : '+ 选择'}</span>

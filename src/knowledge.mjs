@@ -4,6 +4,12 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const KNOWLEDGE_DIR = path.resolve(__dirname, '..', 'knowledge');
+const CATALOG_DIR = path.resolve(__dirname, '..', 'assets', 'catalog');
+
+function resolveCatalogImage(subdir, id) {
+  const full = path.join(CATALOG_DIR, subdir, `${id}.webp`);
+  return fs.existsSync(full) ? full : '';
+}
 
 function readJson(filename) {
   const full = path.join(KNOWLEDGE_DIR, filename);
@@ -62,10 +68,20 @@ export function queryStyleKnowledge({ domain = 'all', keyword = '', gender = '' 
     return { formulas: filterList(kb.formulas.formulas) };
   }
   if (domain === 'hairstyles') {
-    return { hairstyles: filterList(kb.hairstyles.hairstyles) };
+    return {
+      hairstyles: filterList(kb.hairstyles.hairstyles).map((h) => ({
+        ...h,
+        imagePath: resolveCatalogImage('hairstyles', h.id),
+      })),
+    };
   }
   if (domain === 'eyewear') {
-    return { frames: filterList(kb.eyewear.frames) };
+    return {
+      frames: filterList(kb.eyewear.frames).map((g) => ({
+        ...g,
+        imagePath: resolveCatalogImage('eyewear', g.id),
+      })),
+    };
   }
 
   return {
