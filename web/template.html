@@ -429,6 +429,7 @@
       padding-bottom: 6px;
     }
     .garment-chip {
+      position: relative;
       width: 104px;
       flex-shrink: 0;
       border: 2px solid var(--border);
@@ -438,6 +439,22 @@
       cursor: pointer;
       text-align: center;
     }
+    .garment-chip .del-garment {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.68);
+      color: #fff;
+      font-size: 12px;
+      line-height: 20px;
+      padding: 0;
+      cursor: pointer;
+    }
+    .garment-chip .del-garment:hover { background: var(--danger); }
     .garment-chip.selected { border-color: var(--accent); }
     .garment-chip img {
       width: 100%;

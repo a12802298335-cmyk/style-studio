@@ -599,6 +599,7 @@ function renderOutfitTab(profile) {
                 .map(
                   (g) => `
                 <div class="garment-chip ${state.selectedGarmentPath === g.path ? 'selected' : ''}" data-select-garment="${esc(g.path)}">
+                  <button class="del-garment" data-del-garment="${esc(g.path)}" title="删除此衣服">×</button>
                   <img data-src-path="${esc(g.path)}" alt="${esc(g.name)}" />
                   <span>${esc(g.name)}</span>
                 </div>`,
@@ -1075,6 +1076,27 @@ function bindDynamicEvents(profile) {
     el.onclick = () => {
       state.selectedGarmentPath = el.getAttribute('data-select-garment');
       render();
+    };
+  });
+
+  document.querySelectorAll('[data-del-garment]').forEach((el) => {
+    el.onclick = async (e) => {
+      e.stopPropagation();
+      const targetPath = el.getAttribute('data-del-garment');
+      try {
+        state.workspace = await callBackend('style_save_profile', {
+          profileId: profile.id,
+          removeGarmentPath: targetPath,
+        });
+        if (state.selectedGarmentPath === targetPath) {
+          const nextProfile = getActiveProfile();
+          state.selectedGarmentPath = nextProfile?.garmentItems?.[0]?.path || '';
+        }
+        render();
+        showToast('已删除该衣服照片');
+      } catch (err) {
+        showToast(`删除失败: ${err.message}`);
+      }
     };
   });
 
