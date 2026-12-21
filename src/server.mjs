@@ -176,6 +176,12 @@ async function ensureWebServer() {
         return;
       }
 
+      if (req.method === 'POST' && url.pathname === '/api/knowledge') {
+        const body = await readJsonBody(req);
+        sendJson(res, 200, queryStyleKnowledge(body));
+        return;
+      }
+
       if (req.method === 'GET' && url.pathname === '/api/engine-config') {
         sendJson(res, 200, getEngineCapabilities(store.dataDir));
         return;
@@ -472,16 +478,17 @@ function createMcpServer() {
     },
   );
 
-  // 6B. 查询内置专业造型知识库（骨格 / 12季型色彩 / 8大颜类型 / 穿搭公式）
+  // 6B. 查询内置 6 大专业造型知识库（骨格 / 12季型色彩 / 8大颜类型 / 穿搭公式 / 36款发型库 / 20款镜框库）
   server.registerTool(
     'style_query_knowledge',
     {
       title: '查询专业形象造型知识库',
       description:
-        '查询内置专业结构化造型数据库：日本三大骨格诊断与几何体型(body)、12季型个人色彩与HEX色卡(color)、脸型与8大颜类型/镜框发型规则(face)、场合穿搭公式(formulas)。',
+        '查询内置 6 大专业结构化造型数据库：日本三大骨格与几何体型(body)、12季型个人色彩与HEX色卡(color)、脸型与8大颜类型(face)、场合穿搭公式(formulas)、36款男女专业发型库含理发师话术(hairstyles)、20款专业镜框库含尺寸与鼻梁参数(eyewear)。',
       inputSchema: {
-        domain: z.enum(['all', 'body', 'color', 'face', 'formulas']).optional(),
-        keyword: z.string().optional().describe('可选关键词，如 梨形 / straight / 深冬 / 圆脸 / 眉线框'),
+        domain: z.enum(['all', 'body', 'color', 'face', 'formulas', 'hairstyles', 'eyewear']).optional(),
+        keyword: z.string().optional().describe('可选关键词，如 梨形 / 深冬 / 圆脸 / 前刺 / 威灵顿 / 高度数'),
+        gender: z.enum(['男', '女', '']).optional().describe('可选按性别筛选发型与镜框库'),
       },
       _meta: { ui: { visibility: ['model', 'app'] } },
     },

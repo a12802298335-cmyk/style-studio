@@ -13,7 +13,7 @@ description: AI 形象顾问与虚拟试穿工作台（Style Studio）。支持�
 - `style_open_web_workbench`：启动本地 HTTP 工作台并返回浏览器 URL（Claude Code / Cursor / Codex / DSH 等非 MCP App 客户端使用）。
 - `style_get_workspace`：读取当前全部人物档案、本地照片路径、已存形体/脸型分析报告、以及换装/发型/眼镜对比记录。
 - `style_save_profile`：新建或更新人物档案（姓名、性别、身高体重备注、全身照路径 `bodyPhotoPath`、正面人脸照路径 `facePhotoPath`、衣服素材路径列表 `garmentPaths`）。
-- `style_query_knowledge`：查询内置 4 大专业结构化造型数据库（`body` 日本三大骨格+几何体型、`color` 12 季型个人色彩与 HEX 色卡、`face` 7 大脸型+日本 8 大颜类型/镜框发型规则、`formulas` 场合穿搭公式）。
+- `style_query_knowledge`：查询内置 6 大专业结构化造型数据库（`body` 日本三大骨格+几何体型、`color` 12 季型个人色彩与 HEX 色卡、`face` 6 大脸型+日本 8 大颜类型、`formulas` 场合穿搭公式、`hairstyles` 36 款男女专业发型库含发质/头型/理发师话术、`eyewear` 20 款专业镜框库含鼻梁/高度数/毫米尺寸参数）。
 - `style_save_analysis`：写入结构化形体/骨格分析 + 12 季型个人色彩 + 五官颜类型分析 + 推荐发型与眼镜清单。
 - `style_add_variant`：保存每一次生成的效果图（`kind`: `outfit` | `hairstyle` | `glasses` | `combo`），自动在工作台形成滑块对比或四宫格对比。
 - `style_toggle_favorite` / `style_delete_item`：收藏或删除某个试穿/对比方案。

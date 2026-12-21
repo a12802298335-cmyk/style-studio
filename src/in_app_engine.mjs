@@ -182,7 +182,7 @@ async function runAnalysisViaGeminiApi(profile, dataDir) {
   const instruction = [
     '你是国际认证私人形象顾问（精通日本三大骨格诊断、Kibbe体态、12季型个人色彩体系、日本8大颜类型与Fashionpedia剪裁术语）。',
     '请根据提供的多角度照片与基础资料进行**绝对客观、实事求是、不谄媚**的简体中文形象诊断，并严格只输出 JSON（不要 Markdown 代码块）。',
-    buildCompactKnowledgeBrief(),
+    buildCompactKnowledgeBrief(profile.gender),
     `基础资料：性别=${profile.gender || '未指定'}，身高=${profile.heightCm || '未填'}cm，体重=${profile.weightKg || '未填'}kg，风格偏好=${profile.styleNote || '无'}。`,
     bodyParts.length
       ? `图片中包含 ${bodyParts.length} 张【人物全身/半身照（多角度）】，请综合正/侧/背等多角度交叉验证体型厚度、肩背姿态、腰臀曲线与头身比，完整填写 body 字段（含骨格判定、肩线、领口、面料与穿搭公式）。`
@@ -383,7 +383,7 @@ export async function runAnalysisInPlace(store, profileId) {
 
   // 1) 优先尝试 Antigravity 内置额度后台静默推理
   const agyPrompt = [
-    `不要输出寒暄，请先调用 style-studio_studio 的 style_query_knowledge(domain="all") 获取专业造型知识库标准，再完整读取以下全部多角度本地照片进行交叉验证，完成**绝对客观、不谄媚**的形体骨格、12季型个人色彩与五官颜类型诊断，最后调用 style_save_analysis 保存结果（profileId="${profile.id}"）并立即结束：`,
+    `不要输出寒暄，请先调用 style-studio_studio 的 style_query_knowledge(domain="all") 以及 style_query_knowledge(domain="hairstyles"${profile.gender === '男' || profile.gender === '女' ? `, gender="${profile.gender}"` : ''})、style_query_knowledge(domain="eyewear") 获取 6 大专业造型数据库，再完整读取以下全部多角度本地照片进行交叉验证，完成**绝对客观、不谄媚**的形体骨格、12季型个人色彩与五官颜类型诊断，最后调用 style_save_analysis 保存结果（profileId="${profile.id}"）并立即结束：`,
     bodyPaths.length
       ? `- 全身/半身照（共 ${bodyPaths.length} 张，请全部读取以交叉评估正/侧/背体型厚度、肩背姿态与比例）：\n${bodyPaths.map((p, i) => `  ${i + 1}. ${p}${i === 0 ? ' (主图)' : ' (补充角度)'}`).join('\n')}`
       : '- 无全身照',
@@ -396,7 +396,7 @@ export async function runAnalysisInPlace(store, profileId) {
     `2) summary 写一句整体形象定位总结；`,
     `3) seasonalColor 必须从 12 季型库中判定 seasonId/seasonName/undertone/reason（保存时服务端会自动补齐对应 HEX 色卡）；`,
     `4) 若有全身照，body 填写 bodyType、skeletalType(直线/波浪/自然骨格)、proportions(结合多角度厚度与体态)、shoulderLine、necklines、fabrics、strengths、recommendOutfits(4-6条)、avoidOutfits(3-4条)、styleKeywords、outfitFormulas；`,
-    `5) 若有人脸照，face 填写 faceShape、faceType8(日本8大颜类型)、curveAndScale(曲直与量感)、facialRatios(结合正/侧面立体度)、features、recommendHairstyles(4款含promptHint)、avoidHairstyles、recommendGlasses(4款含promptHint)、avoidGlasses。`,
+    `5) 若有人脸照，face 填写 faceShape、faceType8(日本8大颜类型)、curveAndScale(曲直与量感)、facialRatios(结合正/侧面立体度)、features、recommendHairstyles(优先从发型库挑4款，reason中附上理发师剪裁话术，promptHint复用库中精准生图词)、avoidHairstyles、recommendGlasses(优先从镜框库挑4款，reason中附上选购尺寸参数与鼻梁适配，promptHint复用库中精准生图词)、avoidGlasses。`,
   ].join('\n');
 
   const agyRes = await runViaAntigravityBackground({

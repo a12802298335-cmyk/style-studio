@@ -76,11 +76,13 @@ GEMINI_API_KEY=your_key node scripts/generate-image.mjs \
 ```text
 ├── assets/logo.svg              # 插件图标
 ├── installer/install.mjs        # 7 大主流 Agent 跨平台一键安装器
-├── knowledge/                   # 4 大结构化专业造型知识库
+├── knowledge/                   # 6 大结构化专业造型知识库
 │   ├── body-systems.json        # 日本 3 骨骼 × 7 大几何体型处方
 │   ├── seasonal-colors.json     # 12 季个人色彩（含 HEX 色卡与镜框材质）
-│   ├── face-hair-eyewear.json   # 6 大脸型 × 日本 8 脸型 × 比例修饰与发型/镜框映射
-│   └── outfit-formulas.json     # 5 大场景 × 风格穿搭公式
+│   ├── face-hair-eyewear.json   # 6 大脸型 × 日本 8 脸型 × 比例修饰映射
+│   ├── outfit-formulas.json     # 5 大场景 × 风格穿搭公式
+│   ├── hairstyles.json          # 36 款男女专业发型库（含发质/头型/理发师话术）
+│   └── eyewear-frames.json      # 20 款专业镜框库（含鼻梁/高度数/毫米尺寸参数）
 ├── scripts/
 │   ├── build-web.mjs            # esbuild 单文件打包（满足严格 CSP）
 │   ├── generate-image.mjs       # 非 Antigravity 宿主可选生图脚本

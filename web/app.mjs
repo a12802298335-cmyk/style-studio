@@ -21,6 +21,15 @@ const state = {
   pendingUploadRole: 'body',
   uploadNotice: null, // { role, status: 'loading'|'success'|'error', text }
   recentUploadedPaths: new Set(),
+  hairCatalog: [],
+  eyewearCatalog: [],
+  hairFilterGender: '', // ''=按档案 | '全部' | '男' | '女'
+  hairFilterMaint: '全部',
+  hairSearch: '',
+  eyewearFilterCat: '全部',
+  eyewearSearch: '',
+  showHairCatalog: false,
+  showEyewearCatalog: false,
   busy: false,
 };
 
@@ -135,6 +144,14 @@ async function callBackend(toolName, args = {}) {
   }
   if (toolName === 'style_app_run_batch') {
     const r = await fetch('/api/run/batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+    return r.json();
+  }
+  if (toolName === 'style_query_knowledge') {
+    const r = await fetch('/api/knowledge', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(args),
@@ -716,6 +733,62 @@ function renderHairstyleTab(profile) {
 
     <div class="card">
       <div class="card-head">
+        <h3 class="card-title">📚 专业发型数据库（${state.hairCatalog.length || 36} 款 · 含发质/头型/理发师话术）</h3>
+        <button class="btn btn-sm" id="btnToggleHairCatalog">${state.showHairCatalog ? '收起款式库' : '展开浏览与速选'}</button>
+      </div>
+      ${
+        state.showHairCatalog
+          ? (() => {
+              const effGender =
+                state.hairFilterGender ||
+                (profile.gender === '男' || profile.gender === '女' ? profile.gender : '全部');
+              const kw = state.hairSearch.trim().toLowerCase();
+              const filtered = state.hairCatalog.filter((h) => {
+                if (effGender !== '全部' && h.gender !== effGender) return false;
+                if (state.hairFilterMaint !== '全部' && !(h.maintenance || '').includes(state.hairFilterMaint)) return false;
+                if (kw && !JSON.stringify(h).toLowerCase().includes(kw)) return false;
+                return true;
+              });
+              return `
+                <div class="row" style="margin-bottom:10px;">
+                  <select id="selHairGender">
+                    ${['全部', '男', '女'].map((g) => `<option value="${g}" ${effGender === g ? 'selected' : ''}>性别：${g}</option>`).join('')}
+                  </select>
+                  <select id="selHairMaint">
+                    ${['全部', '免打理', '低', '中', '高'].map((m) => `<option value="${m}" ${state.hairFilterMaint === m ? 'selected' : ''}>打理：${m}</option>`).join('')}
+                  </select>
+                  <input type="text" id="inHairSearch" placeholder="搜索脸型/发质/发型（如 圆脸 / 细软 / 扁头 / 碎盖）" value="${esc(state.hairSearch)}" style="flex:1;min-width:160px;" />
+                  <span class="muted">共 ${filtered.length} 款</span>
+                </div>
+                <div class="rec-grid">
+                  ${filtered
+                    .map((h) => {
+                      const label = `${h.name}${h.promptHint ? `（${h.promptHint}）` : ''}`;
+                      const checked = state.selectedHairstyles.has(label);
+                      return `
+                        <div class="rec-item ${checked ? 'selected' : ''}" data-toggle-hair="${esc(label)}">
+                          <div class="rec-item-head">
+                            <span>${esc(h.name)}</span>
+                            <span>${checked ? '✓ 已选' : '+ 选择'}</span>
+                          </div>
+                          <div style="margin-bottom:4px;">
+                            <span class="pill">${esc(h.gender)}·${esc(h.category)}</span>
+                            <span class="pill">${esc(h.maintenance)}</span>
+                          </div>
+                          <div class="muted"><strong>适配：</strong>${esc((h.bestFaceShapes || []).join(' / '))}｜${esc(h.hairTexture)}</div>
+                          <div class="muted" style="margin-top:3px;"><strong>修饰：</strong>${esc(h.skullFix)}</div>
+                          <div class="muted" style="margin-top:3px;"><strong>理发师话术：</strong>${esc(h.barberScript)}</div>
+                        </div>`;
+                    })
+                    .join('')}
+                </div>`;
+            })()
+          : `<p class="muted" style="margin:0;">内置男女共 36 款结构化发型，支持按性别、打理难度、发质与脸型筛选并直接勾选试戴，附理发店剪裁话术。</p>`
+      }
+    </div>
+
+    <div class="card">
+      <div class="card-head">
         <h3 class="card-title">发型同屏对比墙（${hairVariants.length}）</h3>
         <span class="muted">点击任意卡片放大查看细节</span>
       </div>
@@ -780,6 +853,56 @@ function renderGlassesTab(profile) {
       <div class="row" style="margin-top:10px;">
         <input type="text" id="inCustomGlasses" placeholder="自定义镜框（如：复古黑框威灵顿, 细黑丝圆框）" value="${esc(state.customGlasses)}" style="flex:1;" />
       </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3 class="card-title">📚 专业镜框数据库（${state.eyewearCatalog.length || 20} 款 · 含毫米尺寸与鼻梁参数）</h3>
+        <button class="btn btn-sm" id="btnToggleEyewearCatalog">${state.showEyewearCatalog ? '收起镜框库' : '展开浏览与速选'}</button>
+      </div>
+      ${
+        state.showEyewearCatalog
+          ? (() => {
+              const kw = state.eyewearSearch.trim().toLowerCase();
+              const filtered = state.eyewearCatalog.filter((g) => {
+                if (state.eyewearFilterCat !== '全部' && g.frameCategory !== state.eyewearFilterCat) return false;
+                if (kw && !JSON.stringify(g).toLowerCase().includes(kw)) return false;
+                return true;
+              });
+              return `
+                <div class="row" style="margin-bottom:10px;">
+                  <select id="selEyewearCat">
+                    ${['全部', '全框板材', '眉线半框', '钛金属全框', '复合材质', '无框/半框'].map((c) => `<option value="${c}" ${state.eyewearFilterCat === c ? 'selected' : ''}>材质：${c}</option>`).join('')}
+                  </select>
+                  <input type="text" id="inEyewearSearch" placeholder="搜索脸型/需求（如 圆脸 / 高度数 / 宽眼距 / 皇冠潘托）" value="${esc(state.eyewearSearch)}" style="flex:1;min-width:160px;" />
+                  <span class="muted">共 ${filtered.length} 款</span>
+                </div>
+                <div class="rec-grid">
+                  ${filtered
+                    .map((g) => {
+                      const label = `${g.name}${g.promptHint ? `（${g.promptHint}）` : ''}`;
+                      const checked = state.selectedGlasses.has(label);
+                      return `
+                        <div class="rec-item ${checked ? 'selected' : ''}" data-toggle-glasses="${esc(label)}">
+                          <div class="rec-item-head">
+                            <span>${esc(g.name)}</span>
+                            <span>${checked ? '✓ 已选' : '+ 选择'}</span>
+                          </div>
+                          <div style="margin-bottom:4px;">
+                            <span class="pill">${esc(g.frameCategory)}</span>
+                            <span class="pill">${esc(g.bridgeType)}</span>
+                          </div>
+                          <div class="muted"><strong>适配脸型：</strong>${esc((g.bestFaceShapes || []).join(' / '))}</div>
+                          <div class="muted" style="margin-top:3px;"><strong>修饰效果：</strong>${esc(g.pdAndBridgeFix)}</div>
+                          <div class="muted" style="margin-top:3px;"><strong>度数友好：</strong>${esc(g.prescriptionFriendly)}</div>
+                          <div class="muted" style="margin-top:3px;"><strong>选购尺寸：</strong>${esc(g.buyingSpecs)}</div>
+                        </div>`;
+                    })
+                    .join('')}
+                </div>`;
+            })()
+          : `<p class="muted" style="margin:0;">内置 20 款主流专业镜框，含脸型适配、眼距鼻梁修饰、高度数友好度与毫米级选购参数，点击即可勾选试戴。</p>`
+      }
     </div>
 
     <div class="card">
@@ -1003,6 +1126,83 @@ function bindDynamicEvents(profile) {
   if (inCustomHair) {
     inCustomHair.oninput = (e) => {
       state.customHairstyle = e.target.value;
+    };
+  }
+
+  const btnToggleHairCatalog = $('btnToggleHairCatalog');
+  if (btnToggleHairCatalog) {
+    btnToggleHairCatalog.onclick = async () => {
+      state.showHairCatalog = !state.showHairCatalog;
+      if (state.showHairCatalog && !state.hairCatalog.length) {
+        try {
+          const res = await callBackend('style_query_knowledge', { domain: 'hairstyles' });
+          state.hairCatalog = res?.hairstyles || [];
+        } catch (err) {
+          showToast(`加载发型库失败: ${err.message}`);
+        }
+      }
+      render();
+    };
+  }
+  const selHairGender = $('selHairGender');
+  if (selHairGender) {
+    selHairGender.onchange = (e) => {
+      state.hairFilterGender = e.target.value;
+      render();
+    };
+  }
+  const selHairMaint = $('selHairMaint');
+  if (selHairMaint) {
+    selHairMaint.onchange = (e) => {
+      state.hairFilterMaint = e.target.value;
+      render();
+    };
+  }
+  const inHairSearch = $('inHairSearch');
+  if (inHairSearch) {
+    inHairSearch.oninput = (e) => {
+      state.hairSearch = e.target.value;
+      render();
+      const el = $('inHairSearch');
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+    };
+  }
+
+  const btnToggleEyewearCatalog = $('btnToggleEyewearCatalog');
+  if (btnToggleEyewearCatalog) {
+    btnToggleEyewearCatalog.onclick = async () => {
+      state.showEyewearCatalog = !state.showEyewearCatalog;
+      if (state.showEyewearCatalog && !state.eyewearCatalog.length) {
+        try {
+          const res = await callBackend('style_query_knowledge', { domain: 'eyewear' });
+          state.eyewearCatalog = res?.frames || [];
+        } catch (err) {
+          showToast(`加载镜框库失败: ${err.message}`);
+        }
+      }
+      render();
+    };
+  }
+  const selEyewearCat = $('selEyewearCat');
+  if (selEyewearCat) {
+    selEyewearCat.onchange = (e) => {
+      state.eyewearFilterCat = e.target.value;
+      render();
+    };
+  }
+  const inEyewearSearch = $('inEyewearSearch');
+  if (inEyewearSearch) {
+    inEyewearSearch.oninput = (e) => {
+      state.eyewearSearch = e.target.value;
+      render();
+      const el = $('inEyewearSearch');
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
     };
   }
 

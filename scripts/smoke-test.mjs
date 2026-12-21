@@ -117,6 +117,12 @@ async function runMcpTest() {
   const kbRes = await client.callTool({ name: 'style_query_knowledge', arguments: { domain: 'color', keyword: '深冬' } });
   assert.ok(kbRes.structuredContent?.seasons?.length >= 1);
 
+  const hairKb = await client.callTool({ name: 'style_query_knowledge', arguments: { domain: 'hairstyles', gender: '男' } });
+  assert.equal(hairKb.structuredContent?.hairstyles?.length, 18);
+
+  const eyeKb = await client.callTool({ name: 'style_query_knowledge', arguments: { domain: 'eyewear' } });
+  assert.equal(eyeKb.structuredContent?.frames?.length, 20);
+
   const resources = await client.listResources();
   assert.ok(resources.resources.some((r) => r.uri === 'ui://style-studio/workbench.html'));
 
