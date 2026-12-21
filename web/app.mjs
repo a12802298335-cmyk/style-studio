@@ -19,6 +19,8 @@ const state = {
   glassesBasePath: '',
   imageCache: new Map(),
   pendingUploadRole: 'body',
+  uploadNotice: null, // { role, status: 'loading'|'success'|'error', text }
+  recentUploadedPaths: new Set(),
   busy: false,
 };
 
@@ -305,16 +307,30 @@ function readFileAsDataUrl(file) {
 }
 
 async function handleFilesSelected(fileList) {
-  const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
-  if (!files.length) return;
+  const files = Array.from(fileList || []).filter(
+    (f) => f && ((f.type && f.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name || '')),
+  );
+  const role = state.pendingUploadRole;
+  const roleLabel = role === 'body' ? '全身/半身照' : role === 'face' ? '人脸照' : '衣服照片';
+  if (!files.length) {
+    state.uploadNotice = { role, status: 'error', text: `未检测到有效图片文件，请选择 JPG / PNG / WebP 格式。` };
+    render();
+    return;
+  }
   const profile = getActiveProfile();
   if (!profile) return;
-  const role = state.pendingUploadRole;
   let uploaded = 0;
+  let totalKb = 0;
+  const uploadedNames = [];
   try {
     for (let i = 0; i < files.length; i += 1) {
       const file = files[i];
-      showToast(`正在保存照片 (${i + 1}/${files.length})...`);
+      state.uploadNotice = {
+        role,
+        status: 'loading',
+        text: `正在上传${roleLabel}（${i + 1}/${files.length}）：${file.name}...`,
+      };
+      render();
       const dataUrl = await readFileAsDataUrl(file);
       const res = await callBackend('style_app_upload_image', {
         profileId: profile.id,
@@ -325,16 +341,47 @@ async function handleFilesSelected(fileList) {
       if (res?.workspace) state.workspace = res.workspace;
       if (res?.saved?.path) {
         state.imageCache.set(res.saved.path, dataUrl);
+        state.recentUploadedPaths.add(res.saved.path);
+        totalKb += Math.round((res.saved.bytes || file.size || 0) / 1024);
+        uploadedNames.push(file.name);
         if (role === 'garment') state.selectedGarmentPath = res.saved.path;
       }
       uploaded += 1;
     }
+    const updatedProfile = getActiveProfile();
+    const countNow =
+      role === 'body'
+        ? (updatedProfile?.bodyPhotoItems?.length || updatedProfile?.bodyPhotoPaths?.length || 1)
+        : role === 'face'
+          ? (updatedProfile?.facePhotoItems?.length || updatedProfile?.facePhotoPaths?.length || 1)
+          : (updatedProfile?.garmentItems?.length || updatedProfile?.garmentPaths?.length || 1);
+    const previewNames = uploadedNames.slice(0, 2).join('、') + (uploadedNames.length > 2 ? ` 等 ${uploadedNames.length} 张` : '');
+    state.uploadNotice = {
+      role,
+      status: 'success',
+      text: `✅ 上传成功！已保存 ${uploaded} 张${roleLabel}（${previewNames}，共 ${totalKb} KB），当前共 ${countNow} 张（新上传已标绿高亮）。`,
+    };
     render();
-    showToast(`已保存 ${uploaded} 张照片到本地！`);
+    showToast(`✅ 已成功上传 ${uploaded} 张${roleLabel}`);
   } catch (err) {
+    state.uploadNotice = {
+      role,
+      status: 'error',
+      text: `❌ 上传失败：${err.message || err}`,
+    };
     render();
     showToast(`上传失败: ${err.message}`);
   }
+}
+
+function renderUploadNotice(allowedRoles) {
+  const n = state.uploadNotice;
+  if (!n || !allowedRoles.includes(n.role)) return '';
+  return `
+    <div class="upload-status ${esc(n.status)}">
+      <span style="flex:1;">${esc(n.text)}</span>
+      <button class="btn btn-sm" id="btnDismissUploadNotice" style="padding:2px 7px;font-size:11px;">知道了</button>
+    </div>`;
 }
 
 function renderProfileTab(profile) {
@@ -348,15 +395,22 @@ function renderProfileTab(profile) {
 
   const renderPhotoStrip = (items, kind) =>
     items.length
-      ? `<div class="photo-strip">
+      ? `<div class="photo-strip-head">
+          <span>✓ 已保存 <strong>${items.length}</strong> 张（点击缩略图切换主图）</span>
+        </div>
+        <div class="photo-strip">
           ${items
             .map(
-              (item, idx) => `
-            <div class="photo-thumb ${item.isPrimary ? 'primary' : ''}" data-set-primary="${kind}" data-photo-path="${esc(item.path)}" title="点击设为主图（第 ${idx + 1} 张）">
+              (item, idx) => {
+                const isNew = state.recentUploadedPaths.has(item.path);
+                return `
+            <div class="photo-thumb ${item.isPrimary ? 'primary' : ''} ${isNew ? 'just-uploaded' : ''}" data-set-primary="${kind}" data-photo-path="${esc(item.path)}" title="点击设为主图（第 ${idx + 1} 张）">
               <img data-src-path="${esc(item.path)}" alt="角度 ${idx + 1}" />
-              ${item.isPrimary ? '<span class="primary-tag">主图</span>' : ''}
+              ${isNew ? '<span class="new-tag">✓ 新上传</span>' : ''}
+              <span class="primary-tag">${item.isPrimary ? '主图' : `角度${idx + 1}`}</span>
               <button class="del-photo" data-del-photo="${kind}" data-photo-path="${esc(item.path)}" title="移除此角度">×</button>
-            </div>`,
+            </div>`;
+              },
             )
             .join('')}
         </div>`
@@ -378,6 +432,7 @@ function renderProfileTab(profile) {
           ✨ 一键多角度诊断（骨格 + 12季型 + 颜型）
         </button>
       </div>
+      ${renderUploadNotice(['body', 'face'])}
       <div class="row" style="margin-bottom:12px;">
         <input type="text" id="inName" placeholder="档案名称" value="${esc(profile.name)}" style="width:140px" />
         <select id="inGender">
@@ -519,6 +574,7 @@ function renderOutfitTab(profile) {
         <h3 class="card-title">选择衣服照片 · 一键虚拟换装</h3>
         <button class="btn btn-sm" data-upload="garment">+ 上传衣服图</button>
       </div>
+      ${renderUploadNotice(['garment'])}
       ${
         garments.length
           ? `<div class="garment-strip">
@@ -808,6 +864,14 @@ function bindDynamicEvents(profile) {
   document.querySelectorAll('[data-upload]').forEach((el) => {
     el.onclick = () => triggerFileUpload(el.getAttribute('data-upload'));
   });
+
+  const btnDismissUploadNotice = $('btnDismissUploadNotice');
+  if (btnDismissUploadNotice) {
+    btnDismissUploadNotice.onclick = () => {
+      state.uploadNotice = null;
+      render();
+    };
+  }
 
   document.querySelectorAll('[data-set-primary]').forEach((el) => {
     el.onclick = async () => {
