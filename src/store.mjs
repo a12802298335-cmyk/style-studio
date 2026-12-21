@@ -55,7 +55,9 @@ export class StyleStudioStore {
           weightKg: '',
           styleNote: '',
           bodyPhotoPath: '',
+          bodyPhotoPaths: [],
           facePhotoPath: '',
+          facePhotoPaths: [],
           garmentPaths: [],
           analysis: null,
           variants: [],
@@ -64,6 +66,33 @@ export class StyleStudioStore {
         },
       ],
     };
+  }
+
+  _normalizeProfile(p) {
+    if (!p) return p;
+    const bodyList = Array.isArray(p.bodyPhotoPaths) ? [...p.bodyPhotoPaths] : [];
+    if (p.bodyPhotoPath && !bodyList.includes(p.bodyPhotoPath)) {
+      bodyList.unshift(p.bodyPhotoPath);
+    }
+    p.bodyPhotoPaths = [...new Set(bodyList.map((x) => String(x || '').trim()).filter(Boolean))];
+    p.bodyPhotoPath =
+      p.bodyPhotoPath && p.bodyPhotoPaths.includes(p.bodyPhotoPath)
+        ? p.bodyPhotoPath
+        : p.bodyPhotoPaths[0] || '';
+
+    const faceList = Array.isArray(p.facePhotoPaths) ? [...p.facePhotoPaths] : [];
+    if (p.facePhotoPath && !faceList.includes(p.facePhotoPath)) {
+      faceList.unshift(p.facePhotoPath);
+    }
+    p.facePhotoPaths = [...new Set(faceList.map((x) => String(x || '').trim()).filter(Boolean))];
+    p.facePhotoPath =
+      p.facePhotoPath && p.facePhotoPaths.includes(p.facePhotoPath)
+        ? p.facePhotoPath
+        : p.facePhotoPaths[0] || '';
+
+    if (!Array.isArray(p.garmentPaths)) p.garmentPaths = [];
+    if (!Array.isArray(p.variants)) p.variants = [];
+    return p;
   }
 
   _ensureLoaded() {
@@ -80,6 +109,7 @@ export class StyleStudioStore {
         this._persist();
       } else {
         this.state = parsed;
+        this.state.profiles.forEach((p) => this._normalizeProfile(p));
       }
     } catch {
       this.state = this._defaultState();
@@ -110,20 +140,35 @@ export class StyleStudioStore {
       generatedDir: this.generatedDir,
       exportsDir: this.exportsDir,
       activeProfileId: active.id,
-      profiles: this.state.profiles.map((p) => ({
-        ...p,
-        bodyPhotoExists: Boolean(p.bodyPhotoPath && fs.existsSync(p.bodyPhotoPath)),
-        facePhotoExists: Boolean(p.facePhotoPath && fs.existsSync(p.facePhotoPath)),
-        garmentItems: (p.garmentPaths || []).map((gp) => ({
-          path: gp,
-          name: path.basename(gp),
-          exists: fs.existsSync(gp),
-        })),
-        variants: (p.variants || []).map((v) => ({
-          ...v,
-          exists: Boolean(v.resultImagePath && fs.existsSync(v.resultImagePath)),
-        })),
-      })),
+      profiles: this.state.profiles.map((raw) => {
+        const p = this._normalizeProfile(raw);
+        return {
+          ...p,
+          bodyPhotoExists: Boolean(p.bodyPhotoPath && fs.existsSync(p.bodyPhotoPath)),
+          facePhotoExists: Boolean(p.facePhotoPath && fs.existsSync(p.facePhotoPath)),
+          bodyPhotoItems: p.bodyPhotoPaths.map((bp) => ({
+            path: bp,
+            name: path.basename(bp),
+            exists: fs.existsSync(bp),
+            isPrimary: bp === p.bodyPhotoPath,
+          })),
+          facePhotoItems: p.facePhotoPaths.map((fp) => ({
+            path: fp,
+            name: path.basename(fp),
+            exists: fs.existsSync(fp),
+            isPrimary: fp === p.facePhotoPath,
+          })),
+          garmentItems: (p.garmentPaths || []).map((gp) => ({
+            path: gp,
+            name: path.basename(gp),
+            exists: fs.existsSync(gp),
+          })),
+          variants: (p.variants || []).map((v) => ({
+            ...v,
+            exists: Boolean(v.resultImagePath && fs.existsSync(v.resultImagePath)),
+          })),
+        };
+      }),
     };
   }
 
@@ -157,7 +202,9 @@ export class StyleStudioStore {
         weightKg: input.weightKg || '',
         styleNote: input.styleNote || '',
         bodyPhotoPath: '',
+        bodyPhotoPaths: [],
         facePhotoPath: '',
+        facePhotoPaths: [],
         garmentPaths: [],
         analysis: null,
         variants: [],
@@ -169,14 +216,57 @@ export class StyleStudioStore {
     } else if (!profile) {
       profile = this.getProfile(this.state.activeProfileId);
     }
+    this._normalizeProfile(profile);
 
     if (typeof input.name === 'string' && input.name.trim()) profile.name = input.name.trim();
     if (typeof input.gender === 'string') profile.gender = input.gender;
     if (input.heightCm !== undefined) profile.heightCm = String(input.heightCm);
     if (input.weightKg !== undefined) profile.weightKg = String(input.weightKg);
     if (typeof input.styleNote === 'string') profile.styleNote = input.styleNote;
-    if (typeof input.bodyPhotoPath === 'string') profile.bodyPhotoPath = input.bodyPhotoPath.trim();
-    if (typeof input.facePhotoPath === 'string') profile.facePhotoPath = input.facePhotoPath.trim();
+
+    if (Array.isArray(input.bodyPhotoPaths)) {
+      profile.bodyPhotoPaths = [...new Set(input.bodyPhotoPaths.map((x) => String(x).trim()).filter(Boolean))];
+      if (!profile.bodyPhotoPaths.includes(profile.bodyPhotoPath)) {
+        profile.bodyPhotoPath = profile.bodyPhotoPaths[0] || '';
+      }
+    }
+    if (typeof input.bodyPhotoPath === 'string') {
+      const bp = input.bodyPhotoPath.trim();
+      profile.bodyPhotoPath = bp;
+      if (bp && !profile.bodyPhotoPaths.includes(bp)) profile.bodyPhotoPaths.unshift(bp);
+    }
+    if (typeof input.setPrimaryBodyPhoto === 'string' && input.setPrimaryBodyPhoto.trim()) {
+      const bp = input.setPrimaryBodyPhoto.trim();
+      profile.bodyPhotoPaths = [bp, ...profile.bodyPhotoPaths.filter((x) => x !== bp)];
+      profile.bodyPhotoPath = bp;
+    }
+    if (typeof input.removeBodyPhotoPath === 'string' && input.removeBodyPhotoPath.trim()) {
+      const rm = input.removeBodyPhotoPath.trim();
+      profile.bodyPhotoPaths = profile.bodyPhotoPaths.filter((x) => x !== rm);
+      if (profile.bodyPhotoPath === rm) profile.bodyPhotoPath = profile.bodyPhotoPaths[0] || '';
+    }
+
+    if (Array.isArray(input.facePhotoPaths)) {
+      profile.facePhotoPaths = [...new Set(input.facePhotoPaths.map((x) => String(x).trim()).filter(Boolean))];
+      if (!profile.facePhotoPaths.includes(profile.facePhotoPath)) {
+        profile.facePhotoPath = profile.facePhotoPaths[0] || '';
+      }
+    }
+    if (typeof input.facePhotoPath === 'string') {
+      const fp = input.facePhotoPath.trim();
+      profile.facePhotoPath = fp;
+      if (fp && !profile.facePhotoPaths.includes(fp)) profile.facePhotoPaths.unshift(fp);
+    }
+    if (typeof input.setPrimaryFacePhoto === 'string' && input.setPrimaryFacePhoto.trim()) {
+      const fp = input.setPrimaryFacePhoto.trim();
+      profile.facePhotoPaths = [fp, ...profile.facePhotoPaths.filter((x) => x !== fp)];
+      profile.facePhotoPath = fp;
+    }
+    if (typeof input.removeFacePhotoPath === 'string' && input.removeFacePhotoPath.trim()) {
+      const rm = input.removeFacePhotoPath.trim();
+      profile.facePhotoPaths = profile.facePhotoPaths.filter((x) => x !== rm);
+      if (profile.facePhotoPath === rm) profile.facePhotoPath = profile.facePhotoPaths[0] || '';
+    }
 
     if (Array.isArray(input.garmentPaths)) {
       profile.garmentPaths = [...new Set(input.garmentPaths.map((x) => String(x).trim()).filter(Boolean))];
@@ -191,6 +281,7 @@ export class StyleStudioStore {
       profile.garmentPaths = profile.garmentPaths.filter((x) => x !== input.removeGarmentPath.trim());
     }
 
+    this._normalizeProfile(profile);
     profile.updatedAt = nowIso();
     this._persist();
     return profile;
@@ -224,14 +315,25 @@ export class StyleStudioStore {
       throw new Error('图片大小须在 1B ~ 20MB 之间');
     }
 
-    const outName = `${profile.id}_${safeRole}_${Date.now()}${ext}`;
+    this._normalizeProfile(profile);
+    const outName = `${profile.id}_${safeRole}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}${ext}`;
     const outPath = path.join(this.uploadsDir, outName);
     fs.writeFileSync(outPath, buf);
 
     if (safeRole === 'body') {
-      profile.bodyPhotoPath = outPath;
+      if (!profile.bodyPhotoPaths.includes(outPath)) {
+        profile.bodyPhotoPaths.push(outPath);
+      }
+      if (!profile.bodyPhotoPath) {
+        profile.bodyPhotoPath = outPath;
+      }
     } else if (safeRole === 'face') {
-      profile.facePhotoPath = outPath;
+      if (!profile.facePhotoPaths.includes(outPath)) {
+        profile.facePhotoPaths.push(outPath);
+      }
+      if (!profile.facePhotoPath) {
+        profile.facePhotoPath = outPath;
+      }
     } else if (safeRole === 'garment') {
       if (!profile.garmentPaths.includes(outPath)) {
         profile.garmentPaths.unshift(outPath);
@@ -269,6 +371,25 @@ export class StyleStudioStore {
       garmentImagePath: variant.garmentImagePath || '',
       resultImagePath: variant.resultImagePath || '',
       notes: variant.notes || '',
+      evaluation:
+        variant.evaluation && typeof variant.evaluation === 'object'
+          ? {
+              score:
+                typeof variant.evaluation.score === 'number'
+                  ? Math.max(0, Math.min(10, Number(variant.evaluation.score)))
+                  : null,
+              verdict: String(variant.evaluation.verdict || '').trim(),
+              pros: Array.isArray(variant.evaluation.pros)
+                ? variant.evaluation.pros.map((x) => String(x).trim()).filter(Boolean)
+                : [],
+              cons: Array.isArray(variant.evaluation.cons)
+                ? variant.evaluation.cons.map((x) => String(x).trim()).filter(Boolean)
+                : [],
+              suggestions: Array.isArray(variant.evaluation.suggestions)
+                ? variant.evaluation.suggestions.map((x) => String(x).trim()).filter(Boolean)
+                : [],
+            }
+          : null,
       favorite: Boolean(variant.favorite),
       createdAt: nowIso(),
     };
@@ -310,6 +431,12 @@ export class StyleStudioStore {
     for (const p of this.state.profiles) {
       if (p.bodyPhotoPath && path.resolve(p.bodyPhotoPath) === resolved) return true;
       if (p.facePhotoPath && path.resolve(p.facePhotoPath) === resolved) return true;
+      for (const bp of p.bodyPhotoPaths || []) {
+        if (bp && path.resolve(bp) === resolved) return true;
+      }
+      for (const fp of p.facePhotoPaths || []) {
+        if (fp && path.resolve(fp) === resolved) return true;
+      }
       for (const g of p.garmentPaths || []) {
         if (g && path.resolve(g) === resolved) return true;
       }

@@ -167,19 +167,32 @@ async function runAnalysisViaGeminiApi(profile, dataDir) {
   const { apiKey, visionModel: model } = resolveGeminiConfig(dataDir);
   if (!apiKey) return null;
   const parts = [];
-  const bodyPart = fileToInlinePart(profile.bodyPhotoPath);
-  const facePart = fileToInlinePart(profile.facePhotoPath);
+  const bodyPaths = (profile.bodyPhotoPaths && profile.bodyPhotoPaths.length
+    ? profile.bodyPhotoPaths
+    : [profile.bodyPhotoPath]
+  ).filter(Boolean);
+  const facePaths = (profile.facePhotoPaths && profile.facePhotoPaths.length
+    ? profile.facePhotoPaths
+    : [profile.facePhotoPath]
+  ).filter(Boolean);
+
+  const bodyParts = bodyPaths.map((p) => fileToInlinePart(p)).filter(Boolean);
+  const faceParts = facePaths.map((p) => fileToInlinePart(p)).filter(Boolean);
 
   const instruction = [
     '你是国际认证私人形象顾问（精通日本三大骨格诊断、Kibbe体态、12季型个人色彩体系、日本8大颜类型与Fashionpedia剪裁术语）。',
-    '请根据提供的照片与基础资料进行客观、专业、可落地的简体中文形象诊断，并严格只输出 JSON（不要 Markdown 代码块）。',
+    '请根据提供的多角度照片与基础资料进行**绝对客观、实事求是、不谄媚**的简体中文形象诊断，并严格只输出 JSON（不要 Markdown 代码块）。',
     buildCompactKnowledgeBrief(),
     `基础资料：性别=${profile.gender || '未指定'}，身高=${profile.heightCm || '未填'}cm，体重=${profile.weightKg || '未填'}kg，风格偏好=${profile.styleNote || '无'}。`,
-    bodyPart ? '图片中包含【人物全身/半身照】，请完整填写 body 字段（含骨格判定、肩线、领口、面料与穿搭公式）。' : '未提供全身照，body 可简化提示待上传全身照。',
-    facePart ? '图片中包含【正面清晰人脸照】，请完整填写 face 字段（含脸型、8大颜类型、曲直量感、4款推荐发型、4款推荐镜框）与 seasonalColor（12季型判定）。' : '未提供正面照，face 可简化提示待上传正面照。',
+    bodyParts.length
+      ? `图片中包含 ${bodyParts.length} 张【人物全身/半身照（多角度）】，请综合正/侧/背等多角度交叉验证体型厚度、肩背姿态、腰臀曲线与头身比，完整填写 body 字段（含骨格判定、肩线、领口、面料与穿搭公式）。`
+      : '未提供全身照，body 可简化提示待上传全身照。',
+    faceParts.length
+      ? `图片中包含 ${faceParts.length} 张【人脸照（多角度）】，请综合正脸、45°半侧与侧脸交叉验证下颌折角、颧骨突出度、鼻梁立体度与后脑勺饱满度，完整填写 face 字段（含脸型、8大颜类型、曲直量感、4款推荐发型、4款推荐镜框）与 seasonalColor（12季型判定）。`
+      : '未提供人脸照，face 可简化提示待上传人脸照。',
     'JSON Schema 必须严格符合：',
     JSON.stringify({
-      summary: '一句话整体形象定位总结',
+      summary: '一句话整体形象定位总结（客观务实，不吹捧）',
       seasonalColor: {
         seasonId: '12季型英文id（如 deep_winter / soft_autumn / light_summer 等）',
         seasonName: '12季型中文名',
@@ -189,11 +202,11 @@ async function runAnalysisViaGeminiApi(profile, dataDir) {
       body: {
         bodyType: '几何体型判定（如 梨形 / 沙漏 / H型 / 倒三角 / 苹果型 / 男性标准倒梯形 等）',
         skeletalType: '日本三大骨格（直线型 Straight / 波浪型 Wave / 自然型 Natural）',
-        proportions: '头身比、肩胯比、腰线高低与上下身比例特征',
+        proportions: '结合多角度分析头身比、肩胯比、躯干厚度、体态与腰线高低',
         shoulderLine: '推荐肩线落点（如 标准正肩 / 微落肩 / 插肩）',
         necklines: ['推荐领口1', '推荐领口2', '推荐领口3'],
         fabrics: ['推荐面料1', '推荐面料2', '推荐面料3'],
-        strengths: ['身材优势1', '身材优势2'],
+        strengths: ['客观身材优势1', '客观身材优势2'],
         recommendOutfits: ['推荐版型/裤裙型/剪裁建议（4-6条）'],
         avoidOutfits: ['避雷穿搭（3-4条）'],
         styleKeywords: ['风格关键词1', '风格关键词2', '风格关键词3'],
@@ -203,8 +216,8 @@ async function runAnalysisViaGeminiApi(profile, dataDir) {
         faceShape: '脸型判定',
         faceType8: '日本 8 大颜类型之一',
         curveAndScale: '面部曲直（曲线/直线/中间）× 五官量感（小/中/大）',
-        facialRatios: '三庭五眼比例、下颌线折角、眉眼距与鼻梁立体度',
-        features: ['五官特点1', '五官特点2'],
+        facialRatios: '结合多角度分析三庭五眼比例、下颌线折角、侧面折叠度、眉眼距与鼻梁立体度',
+        features: ['客观五官特点1', '客观五官特点2'],
         recommendHairstyles: [
           { name: '推荐发型名', reason: '修饰脸型原因', promptHint: '用于生图的详细发型长度/刘海/卷度/发色描述' },
         ],
@@ -218,14 +231,14 @@ async function runAnalysisViaGeminiApi(profile, dataDir) {
   ].join('\n');
 
   parts.push({ text: instruction });
-  if (bodyPart) {
-    parts.push({ text: '以下是人物全身/半身照：' });
-    parts.push(bodyPart);
-  }
-  if (facePart) {
-    parts.push({ text: '以下是人物正面人脸照：' });
-    parts.push(facePart);
-  }
+  bodyParts.forEach((bp, idx) => {
+    parts.push({ text: `以下是人物全身/半身照 第 ${idx + 1} 张${idx === 0 ? '（主图）' : '（补充角度）'}：` });
+    parts.push(bp);
+  });
+  faceParts.forEach((fp, idx) => {
+    parts.push({ text: `以下是人物人脸照 第 ${idx + 1} 张${idx === 0 ? '（主图）' : '（补充角度）'}：` });
+    parts.push(fp);
+  });
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const resp = await fetch(endpoint, {
@@ -286,26 +299,104 @@ async function generateImageViaGeminiApi(imagePaths, promptText, outPath, dataDi
 }
 
 /**
- * 插件内直接执行：形体 + 五官脸型分析
+ * 通道 2C：通过 GEMINI_API_KEY 对换装效果图进行绝对客观、不谄媚的优缺点评审
+ */
+async function evaluateOutfitViaGeminiApi(profile, garmentPath, resultPath, dataDir) {
+  const { apiKey, visionModel: model } = resolveGeminiConfig(dataDir);
+  if (!apiKey) return null;
+  const parts = [];
+  const origPart = fileToInlinePart(profile.bodyPhotoPath);
+  const garmentPart = fileToInlinePart(garmentPath);
+  const resultPart = fileToInlinePart(resultPath);
+  if (!resultPart) return null;
+
+  const analysisCtx = profile.analysis
+    ? `人物已诊断档案：体型=${profile.analysis.body?.bodyType || '未知'}，骨格=${profile.analysis.body?.skeletalType || '未知'}，季型色彩=${profile.analysis.seasonalColor?.seasonName || '未知'}。`
+    : '';
+
+  parts.push({
+    text: [
+      '你是严格、客观、拒绝任何谄媚与商业互吹的资深服装买手兼形象顾问。',
+      '请对比「人物原图」「目标衣服图」与「最终换装效果图」，从真实上身效果出发，给出冷静、犀利、具体的优缺点评测。',
+      '铁律：严禁使用"绝美/高级感拉满/惊艳/非常好看"等空泛夸奖；不合适必须直接指出并如实打低分（如 4.5-6.5 分），不要为了讨好用户抬高分数。',
+      analysisCtx,
+      '严格只输出 JSON（不要 Markdown 代码块），Schema：',
+      JSON.stringify({
+        score: 6.5,
+        verdict: '值得入手 / 慎买需改搭 / 建议放弃（三选一或等价简短结论）',
+        pros: ['具体到肩线/领口/色彩衬肤/腰线比例的真实优点（2-3条，无明显优点可如实写1条）'],
+        cons: ['直指痛点的真实缺点（2-4条，如显肩宽/压身高/颜色显暗沉发黄/腰腹显臃肿/面料显廉价/风格违和等）'],
+        suggestions: ['可执行的客观建议（1-3条，如换深一阶色号、改短衣长、配高腰下装或直接放弃）'],
+      }),
+    ].join('\n'),
+  });
+  if (origPart) {
+    parts.push({ text: '图1：人物原图' });
+    parts.push(origPart);
+  }
+  if (garmentPart) {
+    parts.push({ text: '图2：目标衣服图' });
+    parts.push(garmentPart);
+  }
+  parts.push({ text: '图3：换装后效果图（重点评审对象）' });
+  parts.push(resultPart);
+
+  try {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { temperature: 0.25, responseMimeType: 'application/json' },
+      }),
+      signal: AbortSignal.timeout(40000),
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const cleaned = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+    return JSON.parse(cleaned);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 插件内直接执行：形体 + 五官脸型分析（支持多角度多照片交叉分析）
  */
 export async function runAnalysisInPlace(store, profileId) {
   const profile = store.getProfile(profileId);
-  if (!profile.bodyPhotoPath && !profile.facePhotoPath) {
-    throw new Error('请先上传至少一张全身照或正面人脸照');
+  const bodyPaths = (profile.bodyPhotoPaths && profile.bodyPhotoPaths.length
+    ? profile.bodyPhotoPaths
+    : [profile.bodyPhotoPath]
+  ).filter(Boolean);
+  const facePaths = (profile.facePhotoPaths && profile.facePhotoPaths.length
+    ? profile.facePhotoPaths
+    : [profile.facePhotoPath]
+  ).filter(Boolean);
+
+  if (!bodyPaths.length && !facePaths.length) {
+    throw new Error('请先上传至少一张全身照或人脸照');
   }
   const prevUpdatedAt = profile.analysis?.updatedAt || '';
 
   // 1) 优先尝试 Antigravity 内置额度后台静默推理
   const agyPrompt = [
-    `不要输出寒暄，请先调用 style-studio_studio 的 style_query_knowledge(domain="all") 获取专业造型知识库标准，再读取以下本地照片进行专家级形体骨格、12季型个人色彩与五官颜类型诊断，最后调用 style_save_analysis 保存结果（profileId="${profile.id}"）并立即结束：`,
-    profile.bodyPhotoPath ? `- 全身/半身照：${profile.bodyPhotoPath}` : '- 无全身照',
-    profile.facePhotoPath ? `- 正面人脸照：${profile.facePhotoPath}` : '- 无正面人脸照',
+    `不要输出寒暄，请先调用 style-studio_studio 的 style_query_knowledge(domain="all") 获取专业造型知识库标准，再完整读取以下全部多角度本地照片进行交叉验证，完成**绝对客观、不谄媚**的形体骨格、12季型个人色彩与五官颜类型诊断，最后调用 style_save_analysis 保存结果（profileId="${profile.id}"）并立即结束：`,
+    bodyPaths.length
+      ? `- 全身/半身照（共 ${bodyPaths.length} 张，请全部读取以交叉评估正/侧/背体型厚度、肩背姿态与比例）：\n${bodyPaths.map((p, i) => `  ${i + 1}. ${p}${i === 0 ? ' (主图)' : ' (补充角度)'}`).join('\n')}`
+      : '- 无全身照',
+    facePaths.length
+      ? `- 人脸照（共 ${facePaths.length} 张，请全部读取以交叉评估正脸三庭五眼、45°/侧面下颌折角、鼻梁立体度与颅顶后脑勺）：\n${facePaths.map((p, i) => `  ${i + 1}. ${p}${i === 0 ? ' (主图)' : ' (补充角度)'}`).join('\n')}`
+      : '- 无正面人脸照',
     `- 基础信息：性别 ${profile.gender || '未指定'}，身高 ${profile.heightCm || '未填'}cm，体重 ${profile.weightKg || '未填'}kg，风格偏好：${profile.styleNote || '无'}`,
     `要求：`,
-    `1) summary 写一句整体形象定位总结；`,
-    `2) seasonalColor 必须从 12 季型库中判定 seasonId/seasonName/undertone/reason（保存时服务端会自动补齐对应 HEX 色卡）；`,
-    `3) 若有全身照，body 填写 bodyType、skeletalType(直线/波浪/自然骨格)、proportions、shoulderLine、necklines、fabrics、strengths、recommendOutfits(4-6条)、avoidOutfits(3-4条)、styleKeywords、outfitFormulas；`,
-    `4) 若有正面照，face 填写 faceShape、faceType8(日本8大颜类型)、curveAndScale(曲直与量感)、facialRatios、features、recommendHairstyles(4款含promptHint)、avoidHairstyles、recommendGlasses(4款含promptHint)、avoidGlasses。`,
+    `1) 客观务实，禁止空泛吹捧，明确指出真实比例特征、优势与短板；`,
+    `2) summary 写一句整体形象定位总结；`,
+    `3) seasonalColor 必须从 12 季型库中判定 seasonId/seasonName/undertone/reason（保存时服务端会自动补齐对应 HEX 色卡）；`,
+    `4) 若有全身照，body 填写 bodyType、skeletalType(直线/波浪/自然骨格)、proportions(结合多角度厚度与体态)、shoulderLine、necklines、fabrics、strengths、recommendOutfits(4-6条)、avoidOutfits(3-4条)、styleKeywords、outfitFormulas；`,
+    `5) 若有人脸照，face 填写 faceShape、faceType8(日本8大颜类型)、curveAndScale(曲直与量感)、facialRatios(结合正/侧面立体度)、features、recommendHairstyles(4款含promptHint)、avoidHairstyles、recommendGlasses(4款含promptHint)、avoidGlasses。`,
   ].join('\n');
 
   const agyRes = await runViaAntigravityBackground({
@@ -365,14 +456,22 @@ export async function runOutfitInPlace(store, { profileId, garmentPath, note = '
   const outPath = path.join(store.generatedDir, `${profile.id}_outfit_${Date.now()}.png`);
   const title = `换装 · ${path.basename(garmentPath, path.extname(garmentPath)).slice(0, 18)}`;
 
+  const analysisBrief = profile.analysis
+    ? `人物已诊断参考：体型=${profile.analysis.body?.bodyType || '未知'}，骨格=${profile.analysis.body?.skeletalType || '未知'}，12季色彩=${profile.analysis.seasonalColor?.seasonName || '未知'}`
+    : '';
+
   const agyPrompt = [
-    `不要寒暄，请立即调用内置 image-generator 子代理完成一键虚拟换装，并调用 style-studio_studio 的 style_add_variant 保存结果后结束：`,
-    `- 人物原图：${profile.bodyPhotoPath}`,
+    `不要寒暄，请按以下两步完成「一键虚拟换装 + 绝对客观优缺点评审」，完成后调用 style-studio_studio 的 style_add_variant 保存结果并结束：`,
+    `【第 1 步：生成换装图】调用内置 image-generator 子代理：`,
+    `- 人物原图（主图）：${profile.bodyPhotoPath}`,
     `- 目标衣服图：${garmentPath}`,
     note ? `- 穿搭微调：${note}` : '',
     `- 严格保持人物五官、发型、身材比例、姿势与背景完全不变，仅自然换上参考图中的服装并贴合光影褶皱。`,
     `- 生成结果请确保保存到：${outPath}（或将生成的实际文件路径传给 style_add_variant）`,
-    `- 调用 style_add_variant 参数：profileId="${profile.id}", kind="outfit", title=${JSON.stringify(title)}, sourceImagePath=${JSON.stringify(profile.bodyPhotoPath)}, garmentImagePath=${JSON.stringify(garmentPath)}, resultImagePath="<实际生成路径>", notes="一句简短穿搭点评"。`,
+    `【第 2 步：对换装结果进行绝对客观评审（禁止谄媚）】`,
+    `- 请基于生成后的真实换装效果图（建议用轻量只读子代理看图或客观核查），对照原图与${analysisBrief || '人物身材与肤色特征'}，像严格、不留情面的资深买手一样给出真实评价；`,
+    `- **铁律：严禁谄媚、严禁商业互吹、严禁"绝美/高级感拉满/惊艳"等空泛夸奖！** 不合适必须如实打低分（如 4.5–6.5 分）并直指缺点（如显肩宽/压身高/显胖/腰线模糊/颜色显黑显黄/面料廉价/与气质违和等）；`,
+    `- 调用 style_add_variant 参数：profileId="${profile.id}", kind="outfit", title=${JSON.stringify(title)}, sourceImagePath=${JSON.stringify(profile.bodyPhotoPath)}, garmentImagePath=${JSON.stringify(garmentPath)}, resultImagePath="<实际生成路径>", notes="<一句话客观总结>", evaluation={ score: <0-10客观分>, verdict: "<值得入手 | 慎买需改搭 | 建议放弃>", pros: ["具体优点1", "具体优点2"], cons: ["直指痛点的真实缺点1", "缺点2", "缺点3"], suggestions: ["可执行改进建议1", "建议2"] }。`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -391,13 +490,15 @@ export async function runOutfitInPlace(store, { profileId, garmentPath, note = '
     const imgPrompt = `保持图1人物的五官、发型、肤色、身高体型、姿势与背景环境完全不变，仅将其身穿的衣服替换为图2中的服装款式，真实还原面料纹理、版型与光影褶皱。${note ? `额外要求：${note}` : ''}`;
     const gen = await generateImageViaGeminiApi([profile.bodyPhotoPath, garmentPath], imgPrompt, outPath, store.dataDir);
     if (gen) {
+      const evaluation = await evaluateOutfitViaGeminiApi(profile, garmentPath, gen.path, store.dataDir);
       store.addVariant(profile.id, {
         kind: 'outfit',
         title,
         sourceImagePath: profile.bodyPhotoPath,
         garmentImagePath: garmentPath,
         resultImagePath: gen.path,
-        notes: note || 'Gemini 图像编辑直连生成',
+        notes: evaluation?.verdict ? `${evaluation.verdict}（${evaluation.score ?? '-'}/10）` : note || 'Gemini 图像编辑直连生成',
+        evaluation,
       });
       return { ok: true, engine: gen.engine, workspace: store.getWorkspace() };
     }

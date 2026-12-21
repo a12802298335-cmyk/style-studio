@@ -30,10 +30,22 @@ async function runStoreTest() {
 
   const uploadedBody = store.saveBase64Asset({
     role: 'body',
-    filename: 'body.png',
+    filename: 'body_front.png',
+    dataUrl: TINY_PNG_DATA_URL,
+  });
+  const uploadedBodySide = store.saveBase64Asset({
+    role: 'body',
+    filename: 'body_side.png',
     dataUrl: TINY_PNG_DATA_URL,
   });
   assert.ok(fs.existsSync(uploadedBody.path));
+  assert.ok(fs.existsSync(uploadedBodySide.path));
+  const wsAfterMulti = store.getWorkspace();
+  assert.equal(wsAfterMulti.profiles[0].bodyPhotoPaths.length, 2);
+  assert.equal(wsAfterMulti.profiles[0].bodyPhotoPath, uploadedBody.path);
+
+  store.saveProfile({ profileId: ws0.activeProfileId, setPrimaryBodyPhoto: uploadedBodySide.path });
+  assert.equal(store.getProfile(ws0.activeProfileId).bodyPhotoPath, uploadedBodySide.path);
 
   const uploadedFace = store.saveBase64Asset({
     role: 'face',
@@ -65,8 +77,17 @@ async function runStoreTest() {
     sourceImagePath: uploadedBody.path,
     resultImagePath: uploadedBody.path,
     notes: '测试点评',
+    evaluation: {
+      score: 6.5,
+      verdict: '慎买需改搭',
+      pros: ['肩线利落，袖长合适'],
+      cons: ['卡其偏黄略显暗沉', '下摆偏长轻度压身高'],
+      suggestions: ['改搭高腰浅色内搭拉高腰线'],
+    },
   });
   assert.ok(variant.id);
+  assert.equal(variant.evaluation.score, 6.5);
+  assert.equal(variant.evaluation.cons.length, 2);
 
   const imgRead = store.readImageAsDataUrl(uploadedBody.path);
   assert.ok(imgRead.dataUrl.startsWith('data:image/png;base64,'));

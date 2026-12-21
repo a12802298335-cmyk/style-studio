@@ -295,36 +295,46 @@ function triggerFileUpload(role) {
   input.click();
 }
 
-async function handleFileSelected(file) {
-  if (!file) return;
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error(`读取文件失败: ${file.name}`));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleFilesSelected(fileList) {
+  const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
+  if (!files.length) return;
   const profile = getActiveProfile();
   if (!profile) return;
-  const reader = new FileReader();
-  reader.onload = async () => {
-    try {
-      showToast('正在保存照片到本地工作台...');
+  const role = state.pendingUploadRole;
+  let uploaded = 0;
+  try {
+    for (let i = 0; i < files.length; i += 1) {
+      const file = files[i];
+      showToast(`正在保存照片 (${i + 1}/${files.length})...`);
+      const dataUrl = await readFileAsDataUrl(file);
       const res = await callBackend('style_app_upload_image', {
         profileId: profile.id,
-        role: state.pendingUploadRole,
+        role,
         filename: file.name,
-        dataUrl: reader.result,
+        dataUrl,
       });
-      if (res?.workspace) {
-        state.workspace = res.workspace;
-      }
+      if (res?.workspace) state.workspace = res.workspace;
       if (res?.saved?.path) {
-        state.imageCache.set(res.saved.path, reader.result);
-        if (state.pendingUploadRole === 'garment') {
-          state.selectedGarmentPath = res.saved.path;
-        }
+        state.imageCache.set(res.saved.path, dataUrl);
+        if (role === 'garment') state.selectedGarmentPath = res.saved.path;
       }
-      render();
-      showToast('照片已保存到本地！');
-    } catch (err) {
-      showToast(`上传失败: ${err.message}`);
+      uploaded += 1;
     }
-  };
-  reader.readAsDataURL(file);
+    render();
+    showToast(`已保存 ${uploaded} 张照片到本地！`);
+  } catch (err) {
+    render();
+    showToast(`上传失败: ${err.message}`);
+  }
 }
 
 function renderProfileTab(profile) {
@@ -332,7 +342,25 @@ function renderProfileTab(profile) {
   const body = analysis.body || {};
   const face = analysis.face || {};
   const color = analysis.seasonalColor || {};
-  const hasAnyPhoto = Boolean(profile.bodyPhotoPath || profile.facePhotoPath);
+  const bodyPhotos = profile.bodyPhotoItems || (profile.bodyPhotoPath ? [{ path: profile.bodyPhotoPath, isPrimary: true }] : []);
+  const facePhotos = profile.facePhotoItems || (profile.facePhotoPath ? [{ path: profile.facePhotoPath, isPrimary: true }] : []);
+  const hasAnyPhoto = Boolean(bodyPhotos.length || facePhotos.length);
+
+  const renderPhotoStrip = (items, kind) =>
+    items.length
+      ? `<div class="photo-strip">
+          ${items
+            .map(
+              (item, idx) => `
+            <div class="photo-thumb ${item.isPrimary ? 'primary' : ''}" data-set-primary="${kind}" data-photo-path="${esc(item.path)}" title="点击设为主图（第 ${idx + 1} 张）">
+              <img data-src-path="${esc(item.path)}" alt="角度 ${idx + 1}" />
+              ${item.isPrimary ? '<span class="primary-tag">主图</span>' : ''}
+              <button class="del-photo" data-del-photo="${kind}" data-photo-path="${esc(item.path)}" title="移除此角度">×</button>
+            </div>`,
+            )
+            .join('')}
+        </div>`
+      : '';
 
   const renderSwatches = (list = []) =>
     `<div class="swatch-row">${list
@@ -345,9 +373,9 @@ function renderProfileTab(profile) {
   return `
     <div class="card">
       <div class="card-head">
-        <h3 class="card-title">基础档案与照片素材</h3>
+        <h3 class="card-title">基础档案与多角度照片素材</h3>
         <button class="btn btn-primary btn-sm" id="btnRunAnalysis" ${hasAnyPhoto ? '' : 'disabled'}>
-          ✨ 一键专业诊断（骨格 + 12季型 + 颜型）
+          ✨ 一键多角度诊断（骨格 + 12季型 + 颜型）
         </button>
       </div>
       <div class="row" style="margin-bottom:12px;">
@@ -363,31 +391,35 @@ function renderProfileTab(profile) {
       <div class="grid-2" style="margin-bottom:0">
         <div>
           <div class="row" style="margin-bottom:6px;">
-            <strong>全身 / 半身照（形体与换装用）</strong>
+            <strong>全身 / 半身照（支持多角度）</strong>
+            ${bodyPhotos.length ? `<span class="pill" style="margin:0;">${bodyPhotos.length} 张</span>` : ''}
             <span class="spacer"></span>
-            <button class="btn btn-sm" data-upload="body">上传/更换</button>
+            <button class="btn btn-sm" data-upload="body">+ 多选上传</button>
           </div>
           <div class="upload-slot" data-upload="body">
             ${
               profile.bodyPhotoPath
-                ? `<img data-src-path="${esc(profile.bodyPhotoPath)}" alt="全身照" /><div class="slot-overlay">点击更换全身照</div>`
-                : `<div><strong>点击上传全身/半身照</strong><div class="slot-overlay">正面自然站姿、光线均匀效果最佳</div></div>`
+                ? `<img data-src-path="${esc(profile.bodyPhotoPath)}" alt="全身主图" /><div class="slot-overlay">点击继续加传正面/侧面/背面多角度（点下方缩略图可切换主图）</div>`
+                : `<div><strong>点击上传全身/半身照（可一次多选）</strong><div class="slot-overlay">建议上传正面 + 侧面 + 背面，体态与厚度分析更准</div></div>`
             }
           </div>
+          ${renderPhotoStrip(bodyPhotos, 'body')}
         </div>
         <div>
           <div class="row" style="margin-bottom:6px;">
-            <strong>正面清晰人脸照（脸型/色彩/发型/眼镜用）</strong>
+            <strong>人脸照（正脸 / 45° / 侧脸多角度）</strong>
+            ${facePhotos.length ? `<span class="pill" style="margin:0;">${facePhotos.length} 张</span>` : ''}
             <span class="spacer"></span>
-            <button class="btn btn-sm" data-upload="face">上传/更换</button>
+            <button class="btn btn-sm" data-upload="face">+ 多选上传</button>
           </div>
           <div class="upload-slot" data-upload="face">
             ${
               profile.facePhotoPath
-                ? `<img data-src-path="${esc(profile.facePhotoPath)}" alt="正面人脸照" /><div class="slot-overlay">点击更换正面照</div>`
-                : `<div><strong>点击上传正面人脸照</strong><div class="slot-overlay">露额头与下颌线、不戴墨镜效果最佳</div></div>`
+                ? `<img data-src-path="${esc(profile.facePhotoPath)}" alt="人脸主图" /><div class="slot-overlay">点击继续加传 45° 半侧 / 侧脸照（点下方缩略图可切换主图）</div>`
+                : `<div><strong>点击上传人脸照（可一次多选）</strong><div class="slot-overlay">建议正面 + 45°半侧 + 侧脸，下颌与立体度分析更准</div></div>`
             }
           </div>
+          ${renderPhotoStrip(facePhotos, 'face')}
         </div>
       </div>
     </div>
@@ -537,6 +569,39 @@ function renderOutfitTab(profile) {
         </div>
         <input type="range" min="0" max="100" value="${state.comparePercent}" class="compare-range" id="compareRange" />
         ${activeVar.notes ? `<p class="muted" style="text-align:center;margin:4px 0 0;">${esc(activeVar.notes)}</p>` : ''}
+        ${
+          activeVar.evaluation
+            ? (() => {
+                const ev = activeVar.evaluation;
+                const sc = typeof ev.score === 'number' ? ev.score : null;
+                const scClass = sc === null ? 'score-mid' : sc >= 8 ? 'score-high' : sc >= 6 ? 'score-mid' : 'score-low';
+                return `
+                  <div class="eval-box">
+                    <div class="row">
+                      <strong>客观试穿评审（拒绝谄媚 · 优缺点直说）</strong>
+                      <span class="spacer"></span>
+                      ${sc !== null ? `<span class="score-badge ${scClass}">匹配分 ${sc} / 10</span>` : ''}
+                      ${ev.verdict ? `<span class="pill ${sc !== null && sc < 6 ? 'pill-bad' : ''}" style="margin:0;">${esc(ev.verdict)}</span>` : ''}
+                    </div>
+                    <div class="eval-cols">
+                      <div class="eval-col">
+                        <strong>✅ 真实优点</strong>
+                        <ul class="list-clean">${(ev.pros || []).map((x) => `<li>${esc(x)}</li>`).join('') || '<li>暂无明显加分项</li>'}</ul>
+                      </div>
+                      <div class="eval-col">
+                        <strong style="color:var(--danger);">⚠️ 明显缺点 / 翻车点</strong>
+                        <ul class="list-clean">${(ev.cons || []).map((x) => `<li>${esc(x)}</li>`).join('') || '<li>暂未发现明显短板</li>'}</ul>
+                      </div>
+                    </div>
+                    ${
+                      (ev.suggestions || []).length
+                        ? `<div style="margin-top:8px;"><strong>🔧 客观改进建议</strong><ul class="list-clean">${ev.suggestions.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`
+                        : ''
+                    }
+                  </div>`;
+              })()
+            : ''
+        }
       </div>`
         : ''
     }
@@ -686,8 +751,12 @@ function renderVariantGallery(list, kind) {
           <div class="var-meta">
             <div class="var-title">
               <span>${esc(v.title)}</span>
-              ${v.favorite ? '<span style="color:var(--accent)">★</span>' : ''}
+              <span>
+                ${typeof v.evaluation?.score === 'number' ? `<span class="pill" style="margin:0 4px 0 0;">${v.evaluation.score}/10</span>` : ''}
+                ${v.favorite ? '<span style="color:var(--accent)">★</span>' : ''}
+              </span>
             </div>
+            ${v.evaluation?.verdict ? `<div style="font-size:12px;font-weight:600;margin-bottom:2px;">${esc(v.evaluation.verdict)}</div>` : ''}
             ${v.notes ? `<div class="muted">${esc(v.notes)}</div>` : ''}
             <div class="var-actions">
               ${kind === 'outfit' ? `<button class="btn btn-sm btn-soft" data-compare-var="${esc(v.id)}">滑动对比</button>` : ''}
@@ -738,6 +807,43 @@ function render() {
 function bindDynamicEvents(profile) {
   document.querySelectorAll('[data-upload]').forEach((el) => {
     el.onclick = () => triggerFileUpload(el.getAttribute('data-upload'));
+  });
+
+  document.querySelectorAll('[data-set-primary]').forEach((el) => {
+    el.onclick = async () => {
+      const kind = el.getAttribute('data-set-primary');
+      const photoPath = el.getAttribute('data-photo-path');
+      try {
+        const payload =
+          kind === 'body'
+            ? { profileId: profile.id, setPrimaryBodyPhoto: photoPath }
+            : { profileId: profile.id, setPrimaryFacePhoto: photoPath };
+        state.workspace = await callBackend('style_save_profile', payload);
+        render();
+        showToast('已切换为主图');
+      } catch (err) {
+        showToast(`切换失败: ${err.message}`);
+      }
+    };
+  });
+
+  document.querySelectorAll('[data-del-photo]').forEach((el) => {
+    el.onclick = async (e) => {
+      e.stopPropagation();
+      const kind = el.getAttribute('data-del-photo');
+      const photoPath = el.getAttribute('data-photo-path');
+      try {
+        const payload =
+          kind === 'body'
+            ? { profileId: profile.id, removeBodyPhotoPath: photoPath }
+            : { profileId: profile.id, removeFacePhotoPath: photoPath };
+        state.workspace = await callBackend('style_save_profile', payload);
+        render();
+        showToast('已移除该角度照片');
+      } catch (err) {
+        showToast(`移除失败: ${err.message}`);
+      }
+    };
   });
 
   const btnSaveMeta = $('btnSaveMeta');
@@ -989,7 +1095,7 @@ async function boot() {
       render();
     };
   });
-  $('fileInput').onchange = (e) => handleFileSelected(e.target.files?.[0]);
+  $('fileInput').onchange = (e) => handleFilesSelected(e.target.files);
   $('profileSelect').onchange = async (e) => {
     state.workspace = await callBackend('style_save_profile', {
       profileId: e.target.value,
